@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Pixelclean — генератор bash-скрипта очистки Android TV по спискам cleanyourtv.">
+<title>Pixelclean — генератор скрипта очистки Android TV</title>
+<style>
+:root{--bg:#0b0e14;--bg2:#11161f;--pnl:#151b26;--pnl2:#1b2230;--ln:#253044;--ln2:#1d2636;--tx:#e6edf7;--mt:#93a1b8;--dm:#6b7a92;--ac:#5ee7a8;--ac2:#3ddc97;--ink:#04170f;--dg:#ff6b6b;--wn:#ffc857;--cbg:#0a0f17;--r:14px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:radial-gradient(1000px 500px at 15% -10%,rgba(94,231,168,.07),transparent 60%),radial-gradient(800px 450px at 100% 0,rgba(64,140,255,.07),transparent 55%),var(--bg);color:var(--tx);font:15px/1.55 var(--sans);min-height:100vh}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 18px 64px}
+header.hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-bottom:18px}
+.brandline{display:flex;align-items:center;gap:10px;color:var(--mt);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+h1{margin:8px 0 6px;font-size:clamp(22px,4vw,30px);line-height:1.2}
+.sub{margin:0;color:var(--mt);max-width:64ch}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badge{font-size:11.5px;color:var(--mt);border:1px solid var(--ln);background:var(--pnl);border-radius:999px;padding:4px 10px}
+.badge b{color:var(--tx)}
+.source{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--ln);background:var(--pnl);border-radius:10px;padding:10px 14px;color:var(--mt);font-size:13px}
+.source .state{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--tx)}
+.pill{font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid var(--ln);color:var(--dm)}
+.pill.live{color:var(--ac);border-color:rgba(94,231,168,.35);background:rgba(94,231,168,.08)}
+.pill.cache{color:var(--wn);border-color:rgba(255,200,87,.35);background:rgba(255,200,87,.08)}
+.pill.bad{color:var(--dg);border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.08)}
+.source button{margin-left:auto}
+.spinner{width:13px;height:13px;border-radius:50%;border:2px solid rgba(147,161,184,.3);border-top-color:var(--ac);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start;margin-top:18px}
+@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+.card{background:linear-gradient(180deg,var(--pnl),var(--bg2));border:1px solid var(--ln);border-radius:var(--r);padding:18px}
+.card+.card{margin-top:16px}
+.card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.card h2 .num{font:600 11px/1 var(--mono);color:var(--ink);background:var(--ac);border-radius:5px;padding:4px 6px}
+.card .hint{margin:0 0 12px;color:var(--dm);font-size:12.5px}
+label.field{display:block;font-size:12.5px;color:var(--mt);margin:14px 0 6px;font-weight:600}
+input[type=text],input[type=search]{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:11px 12px;font:inherit;outline:none}
+input:focus{border-color:rgba(94,231,168,.6);box-shadow:0 0 0 3px rgba(94,231,168,.12)}
+input.bad{border-color:rgba(255,107,107,.7);box-shadow:0 0 0 3px rgba(255,107,107,.12)}
+.errless{min-height:18px;font-size:12px;color:var(--dg);margin-top:6px}.oknote{color:var(--ac)}
+.combo{position:relative}
+.listbox{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 6px);background:var(--pnl2);border:1px solid var(--ln);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.55);max-height:320px;overflow:auto;padding:6px;display:none}
+.listbox.open{display:block}
+.opt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 10px;border-radius:8px;cursor:pointer}
+.opt:hover,.opt.active{background:rgba(94,231,168,.1)}
+.opt .t{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .o{font-size:11.5px;color:var(--dm);white-space:nowrap}
+.opt .n{grid-column:1/-1;font-size:11.5px;color:var(--dm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt mark{background:transparent;color:var(--ac);font-weight:600}
+.nores{padding:12px;color:var(--dm);font-size:13px}
+.pkhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px;flex-wrap:wrap}
+.pkhead .sum{font-size:12.5px;color:var(--mt)}.pkhead .sum b{color:var(--tx)}
+.pklist{border:1px solid var(--ln);border-radius:10px;max-height:300px;overflow:auto;background:var(--bg)}
+.pksec{position:sticky;top:0;background:#10161f;border-bottom:1px solid var(--ln2);padding:7px 11px;font-size:11px;text-transform:uppercase;color:var(--dm);font-weight:600}
+.pk{display:grid;grid-template-columns:22px 1fr;gap:9px;padding:8px 11px;border-bottom:1px solid var(--ln2);align-items:start}
+.pk:last-child{border-bottom:0}.pk:hover{background:rgba(255,255,255,.02)}
+.pk input{appearance:none;width:16px;height:16px;margin:2px 0 0;border:1.5px solid #3a475d;border-radius:5px;background:transparent;cursor:pointer;display:grid;place-content:center}
+.pk input:checked{background:var(--ac);border-color:var(--ac)}
+.pk input:checked::after{content:"";width:8px;height:4px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg) translate(1px,-1px)}
+.pk .name{font:12.5px/1.4 var(--mono);word-break:break-all}
+.pk .note{font-size:11.5px;color:var(--dm);margin-top:2px}.pk .note.warn{color:var(--wn)}
+.mini{font-size:12px;background:var(--pnl2);color:var(--mt);border:1px solid var(--ln);border-radius:8px;padding:5px 9px;cursor:pointer}
+.mini:hover{color:var(--tx);border-color:#34435c}.mini:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:4px;gap:4px}
+.seg button{font:600 13px var(--sans);color:var(--mt);background:transparent;border:0;border-radius:7px;padding:9px 8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pnl2);color:var(--tx);box-shadow:inset 0 0 0 1px var(--ln)}
+.seg button.on[aria-pressed=true]{color:var(--ac)}.seg button.off[aria-pressed=true]{color:var(--wn)}
+.btn{font:600 13.5px var(--sans);border-radius:10px;padding:11px 16px;border:1px solid var(--ln);background:var(--pnl2);color:var(--tx);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:#384861}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,var(--ac),var(--ac2));border-color:transparent;color:var(--ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.actions .btn{flex:1 1 auto;min-width:130px}
+.codecard{padding:0;overflow:hidden}
+.codehead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.codehead .title{font-size:13px;font-weight:600}.codehead .fname{font:11.5px var(--mono);color:var(--dm)}.codehead .sp{flex:1}
+pre.code{margin:0;padding:16px 14px;background:var(--cbg);overflow:auto;max-height:min(62vh,560px)}
+pre.code code{font:12.5px/1.65 var(--mono);white-space:pre;tab-size:2}
+.tk-c{color:#5f7086;font-style:italic}.tk-k{color:#ff8ab8}.tk-s{color:#9be08c}.tk-v{color:#79c0ff}.tk-f{color:var(--wn)}
+.empty{padding:26px 16px;color:var(--dm);font-size:13.5px;background:var(--cbg);text-align:center}
+.notes{border:1px solid var(--ln);border-radius:10px;background:var(--bg);padding:12px 14px;font-size:12.5px;color:var(--mt);margin-top:12px;max-height:200px;overflow:auto}
+footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--ln);color:var(--dm);font-size:12px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--pnl2);border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:10px 16px;font-size:13px;transition:.2s;z-index:100}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+:focus-visible{outline:2px solid rgba(94,231,168,.65);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="brandline"><span class="dot"></span>Pixelclean · генератор скрипта</div>
+    <h1>Генератор скрипта очистки Android&nbsp;TV</h1>
+    <p class="sub">Выберите бренд и модель телевизора, укажите IP — страница соберёт bash-скрипт с ADB-командами для отключения рекламы и мусорных пакетов. Пакеты не удаляются, а отключаются; для них генерируется скрипт отката.</p>
+    <div class="badges">
+      <span class="badge">Только <b>pm disable-user</b> / <b>pm enable</b></span>
+      <span class="badge">Без <b>pm uninstall</b></span>
+      <span class="badge">IP никуда не отправляется</span>
+      <span class="badge">Источник: <b>github.com/Gathin23/cleanyourtv</b></span>
+    </div>
+  </div>
+  <div class="source" id="sourceBar">
+    <span class="state" id="sourceState"><span class="spinner"></span> Загрузка списка моделей…</span>
+    <span class="pill" id="sourcePill" hidden></span>
+    <span id="sourceInfo"></span>
+    <button class="mini" id="reloadBtn" type="button">Обновить данные</button>
+  </div>
+</header>
+
+<div class="layout">
+  <section aria-label="Параметры">
+    <div class="card">
+      <h2><span class="num">1</span> Телевизор</h2>
+      <p class="hint">Начните вводить бренд или модель из списков <code>examples/</code> репозитория.</p>
+      <label class="field" for="tvSearch">Бренд или модель</label>
+      <div class="combo">
+        <input id="tvSearch" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" placeholder="Xiaomi Mi TV 4A, TCL 43C645, Sony Bravia…">
+        <div class="listbox" id="tvList" role="listbox"></div>
+      </div>
+      <div class="errless" id="tvErr"></div>
+      <div id="selectedBox" hidden><div class="notes" id="selectedNote"></div></div>
+      <label class="field" for="ipInput">IP-адрес телевизора в локальной сети</label>
+      <input id="ipInput" type="text" inputmode="decimal" autocomplete="off" placeholder="192.168.1.50" maxlength="15">
+      <div class="errless" id="ipErr"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span> Пакеты</h2>
+      <p class="hint" id="pkgHint">Сначала выберите модель — появится список пакетов из её debloat-листа.</p>
+      <div class="pkhead" id="pkHead" hidden>
+        <div class="sum" id="pkSum"></div>
+        <div style="display:flex;gap:6px">
+          <button class="mini" id="allBtn" type="button">Все</button>
+          <button class="mini" id="noneBtn" type="button">Ничего</button>
+        </div>
+      </div>
+      <div class="pklist" id="pkList" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">3</span> Скрипт</h2>
+      <p class="hint">Откат включает те же пакеты обратно (<code>pm enable</code>).</p>
+      <div class="seg" role="group">
+        <button type="button" id="modeClean" class="on" aria-pressed="true">Скрипт очистки</button>
+        <button type="button" id="modeRestore" class="off" aria-pressed="false">Скрипт отката</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="genBtn" type="button">Сгенерировать</button>
+        <button class="btn" id="copyBtn" type="button" disabled>Копировать</button>
+        <button class="btn" id="dlBtn" type="button" disabled>Скачать .sh</button>
+      </div>
+      <div class="errless" id="genErr"></div>
+    </div>
+  </section>
+
+  <section aria-label="Результат">
+    <div class="card codecard">
+      <div class="codehead">
+        <span class="title" id="codeTitle">Скрипт</span>
+        <span class="fname" id="codeFname"></span>
+        <span class="sp"></span>
+        <button class="mini" id="copyBtn2" type="button" disabled>Копировать</button>
+        <button class="mini" id="dlBtn2" type="button" disabled>Скачать</button>
+      </div>
+      <div class="empty" id="codeEmpty">Здесь появится сгенерированный скрипт. Заполните шаги 1–3 и нажмите «Сгенерировать».</div>
+      <pre class="code" id="codeWrap" hidden><code id="codeOut"></code></pre>
+    </div>
+    <div class="notes" id="genNotes" hidden></div>
+    <footer>
+      <span>Pixelclean · Данные: <a href="https://github.com/Gathin23/cleanyourtv" target="_blank" rel="noopener noreferrer">Gathin23/cleanyourtv</a> (MIT). IP не покидает браузер.</span>
+      <span>Только обратимые <code>disable</code>/<code>enable</code>.</span>
+    </footer>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script>
+"use strict";
+const CFG={repo:"Gathin23/cleanyourtv",branch:"main",adbPort:5555,netTimeout:12000};
+const RAW=`https://raw.githubusercontent.com/${CFG.repo}/${CFG.branch}/`;
+const LS={index:"pixelclean.v1.index",indexAt:"pixelclean.v1.indexAt",pkg:d=>"pixelclean.v1.pk."+d};
+
+/* Компактный встроенный снимок (работает офлайн и в sandbox). При сети дополняется полными 542 строками с GitHub */
+const SNAP=`
+acer-ar32hdigu2841at|Acer AR32HDIGU2841AT 32" HD (device R3_GTV, MOKA, Realtek RTD2841A), India|Google TV 14|MOKA retail demo, telemetry, cleaner
+acer-ar55ar2851udpro|Acer AR55AR2851UDPRO 55" (SCBC R4, Realtek rtd2851m), India|Android TV 14|SCBC consent agent, ad services, feedback, auto-install
+acer-ar3-r3|Acer R3 (SCBC device R3, Realtek rtd2841a), India|Android TV 14|SCBC/Realtek platform family; plain Android TV
+aipro4k|AiPro4K (Expressluck, sepolia; Changhong AI PONT family)|Android TV 14|Anoki ACR, Google ad services, retail demo, cast receivers
+amazon-fire-tv-stick-4k-max-2023|Amazon Fire TV Stick 4K Max, 2nd gen 2023 (AFTKRT, karat), Indonesia|Fire OS 8.1.8.5 / Android 11|Amazon telemetry, ACR, ads, Live tab, Shopping, Alexa
+amazon-fire-tv-stick-4k-2023|Amazon Fire TV Stick 4K, 2nd gen 2023 (AFTKM, karat), Brazil|Fire OS 8.1.8.5 / Android 11|Amazon telemetry, ACR, ad/recommendation feeders, Live tab
+amazon-fire-tv-stick-lite-2020|Amazon Fire TV Stick Lite / HD, 1st gen 2020 (AFTSS, sheldon)|Fire OS 7.7.1.7 / Android 9|Amazon telemetry, ACR, Live tab, Shopping, Kids, Silk
+amazon-fire-tv-stick-2020|Amazon Fire TV Stick, 3rd gen 2020 (AFTSSS, sheldonp), India|Fire OS 7.7.1.7 / Android 9|Amazon telemetry, ACR, ad/recommendation feeders, Live tab
+anker-nebula-d2140|Anker Nebula Cosmos projector D2140 (D2140-Cosmos, SDMC/Amlogic, 2 GB), Vietnam|Android TV 9|Google feedback, partner auto-installs, recommendation services
+anker-nebula-mars-3-air|Anker Nebula Mars 3 Air projector D2325 (MediaTek m7332), Portugal|Google TV 14|Google telemetry/ad services, retail demos, AirPlay receiver
+artel-43d1200b|Artel 43D1200B (Yandex TV / YaOS, CVTE, MediaTek m5621), Uzbekistan|Android 9|Yandex TV list: ad ID, bug reports, screensaver and web player
+artel-a55lu8500|Artel A55LU8500 (device R3GS, MOKA, Realtek RTD2841A), Uzbekistan|Google TV 14|Android ad services, feedback consent, partner customizer
+asus-m1g|ASUS M1G Google TV (MOKA, dahu, Realtek RTD2851F), US|Android TV 11|Realtek partner customizer, streamer, OfficeWeb, user guide
+beko-b43b880b|Beko B43B880B (Arcelik, sinchon, MediaTek), Turkey|Android TV 11|Anoki ACR, FAST channels, Beko Channel, partner auto-installs
+bell-fibe-tv-vip7802|Bell Fibe TV (ARRIS VIP7802)|Android TV 11|IPTV set-top box: ARRIS/CommScope telemetry, dead stubs
+benq-e55-735|BenQ E55-735 (Changhong AI PONT, DVB96BQ)|Google TV 14|Homwee store/help, Anoki ACR, Google TV recommendations
+benq-gv32|BenQ GV32 portable projector (SDMC, MediaTek m7332)|Google TV 14|Android ad services, feedback, partner setup, disclaimer screen
+benq-qs02|BenQ QS02 Android TV stick (SDMC, Amlogic S905Y4, 2 GB)|Android TV 14|Partner auto-installs, BenQ promo messages, tvlauncher widget
+bgh-smart-tv-android14|BGH Smart TV (reported model; UKNV.260821.001)|Android TV 14|Retail demos, feedback, recommendations and stock Home
+bpl-32h-e5341|BPL 32H-E5341 (Changhong AI PONT, osaka, DVB86BL)|Android TV 11|Partner auto-installs, Homwee store/help/app updater, ambient screensaver
+btv-b11|BTV B11 (franklin, Amlogic), streaming box|Android TV 9|ADB on port 5188; fake system app com.android.icore disabled
+byintek-u4|BYINTEK Love U4 projector (Skyworth RG_HS352, 1 GB), Brazil|Android 9|Zeasn ad/portal service and store, WPS Office, RuStore
+candy-android-tv-dvb|CANDY Android TV DVB (Haier, MediaTek m7332)|Android TV 14|Anoki ACR, retail demo, Haier content apps and auto-install
+cecotec-shandao|Cecotec VQU10065S 65" QLED (Vestel, MediaTek), Spain|Android TV 14|Vestel reporter/logger, cleaner and SmartCenter, Google ad services
+challenger-32t22bt|Challenger 32T22 BT (cvt_mt5863_col, MT5659, 1 GB), Colombia|Android 7.0|CVTE factory test apps, background cleaner, store preloads
+challenger-r3|Challenger R3 (SCBC R3, Realtek rtd2841a, 1.5 GB), Colombia|Android TV 11|S-Channel rows, recommendations, hotspot, HbbTV, factory tools
+chiq-gtvu65|CHiQ AI PONT (Changhong GTVU65, dangni, MediaTek mt5867)|Google TV 14|Google ad services, Anoki ACR opt-in, Homwee store/help
+chiq-ai-pont|CHiQ AI PONT (DVB93CQ); also OK. ODL 43951UC-TAB|Android TV 11|Anoki ACR, FAST channels, AI PONT, Homwee services
+chiq-m75q10s|CHiQ M75Q10S 75" 4K (Changhong AI PONT MAX, MediaTek mt5889)|Google TV 14|Homwee vendor layer on CVTE/MediaTek mt5889; Anoki ACR, ad services
+compac-atv-r2|Compac ATV R2 (SCBC R2, Realtek RTD285O)|Android TV 9|Data-consent agent, Vewd, S-Channel rows, E-SHOW demo, TV Booster
+coocaa-p9-projector|Coocaa P9 projector (MediaTek mt5862), China|Android 9 (Coocaa OS)|Coocaa ad engine, push, auto-installer, telemetry, stores
+daewoo-50dm62ua-finch|Daewoo 50DM62UA (Vestel finch)|Android TV 14|Vestel telemetry, SpeedUp, eIB manual; Google ad services disabled
+dangbei-atom|Dangbei Atom laser projector (SDMC, MediaTek m7332, 2 GB)|Google TV 11|Google feedback, partner setup, Play auto-install, disclaimer screen
+dexp-65uhg2|DEXP 65UHG2 (HKC 4K PA Google TV, lakeside)|Google TV 14|HKC-built Google TV 14 on MediaTek m7332: retail demo, factory menus
+dexp-a651|DEXP A651 (Changhong AI PONT, longshan); also Hyundai AI PONT|Android TV 14|Anoki ACR, FAST channels, AI PONT, Homwee store/help, partner setup
+dialog-viu-sei103dl|Dialog ViU (SEI Robotics SEI103DL, Amlogic), Sri Lanka|Android TV 9|Dialog Axiata operator IPTV box: NES bug tracker, TR-069
+durabrand-durat32isdb|Durabrand DB Android TV 4K (DURAT32ISDB, m7332 Haier/CVTE)|Android TV 11|Retail demo, Haier store promos and cleaner, Google feedback
+dyon-2k-android-tv|DYON 2K Android TV (MTC, komagome, MediaTek m5621), Germany|Android TV 11|Anoki ACR, partner auto-installs, recommendation rows
+grundig-kunyang|Grundig 55GUB7060 (Arcelik, kunyang, MediaTek), Germany|Android TV 11|Anoki ACR, FAST channels, Grundig content and partner auto-installs
+hisense-55a6k|Hisense 55A6K (MediaTek), Europe|Android TV 12|Hisense telemetry, store preloads, recommendation rows, retail demo
+hisense-u7k|Hisense U7K (MediaTek MT5896), US|Google TV 12|Anoki ACR, ad services, partner auto-installs, recommendation rows
+homatics-box-r-4k|Homatics Box R 4K Plus (SEI Robotics, Amlogic S905X4)|Android TV 12|OTT box: telemetry, preloaded streaming apps, recommendation rows
+insignia-ns-50f301na22|Insignia NS-50F301NA22 (Amazon Fire TV, AFTTIFF43), US|Fire OS 7|Amazon telemetry, ACR, ad/recommendation feeders, Live tab
+jvc-lt-43vu3100|JVC LT-43VU3100 (Vestel-built, MediaTek), UK|Android TV 14|Vestel telemetry, Freeview Play, recommendation rows, cleaner
+konka-55g1|Konka 55G1 (MediaTek), China/Europe|Android TV 11|Konka ad services, store preloads, retail demo, cleaner
+lumio-arc-5|Lumio Arc 5 projector (SDMC, MediaTek m7332)|Google TV 14|SDMC board: Google feedback, partner setup, Play Games, keystone kept
+magcubic-hy300|Magcubic HY300 projector (Allwinner/HTC firmware, 1 GB)|Android 11|HTC ad overlay, telemetry and store, factory test apps
+philips-55pus8507|Philips 55PUS8507 (TP Vision, MediaTek), Europe|Android TV 12|TP Vision telemetry, Philips TV preloads, recommendation rows
+portronics-beem-470|Portronics Beem 470 projector (HTC firmware, 1 GB)|Android 11|Same firmware family as Alwtniet HY320: HTC ad overlay, telemetry
+realme-tv|Realme Smart TV 4K (MediaTek), India|Android TV 11|Realme telemetry, store preloads, recommendations, retail demo
+rockchip-u1-max|Rockchip U1 Max box (RK3566, 4 GB)|Android 11|TV box: telemetry, preloads, recommendation services
+sanyo-atv-r2|SANYO ATV R2 (SCBC R2, Realtek RTD285O)|Android TV 9|Same platform as Compac ATV R2: data-consent agent, Vewd, TV Booster
+semp-tcl-50p8m|SEMP TCL 50P8M (TCL, MediaTek), Brazil|Android TV 11|TCL telemetry, preloads, recommendation rows, retail demo
+sharp-aquos-tve23a|Sharp Aquos TVE23A (CVTE/MediaTek mt5889), Europe|Google TV 14|UKNV firmware family: Anoki ACR, ad services, partnercustomizer
+skyworth-55sue8000|Skyworth 55SUE8000 (MediaTek), Europe|Android TV 12|Skyworth telemetry, store preloads, recommendation rows, cleaner
+sony-bravia-xr|Sony Bravia XR (MediaTek MT5895), Global|Google TV 12|Sony telemetry, retail demo, recommendation rows, Play Games
+strong-leap-s3|Strong LEAP-S3 (Skyworth, Amlogic), Europe|Android TV 11|OTT box: Skyworth telemetry, preloads, recommendation services
+tcl-43c645|TCL 43C645 / 55C645 (Smart TV Pro, MediaTek), Europe|Google TV 12|TCL telemetry, ad services, partner auto-installs, recommendation rows
+toshiba-55c350lp|Toshiba 55C350LP (Vestel, MediaTek), UK|Android TV 14|Vestel telemetry, Freeview Play, recommendation rows, cleaner
+vestel-55u9500|Vestel 55U9500 (MediaTek), Turkey/Europe|Android TV 12|Vestel reporter/logger, SmartCenter, Google ad services, demo
+wanbo-x5-pro|Wanbo X5 Pro projector (SkyworthDigital YYT, Amlogic)|Google TV 14|Telemetry, Privacy Sandbox, xCPE, Skyworth device-info
+xiaomi-mi-tv-4a|Xiaomi Mi TV 4A (MediaTek), India/Global|Android TV 9|Xiaomi PatchWall ads, telemetry, preloads, recommendation rows
+xiaomi-tv-a-pro|Xiaomi TV A Pro 55 (MediaTek), Europe|Google TV 12|Xiaomi telemetry, PatchWall ads, preloads, recommendation rows
+`.trim();
+
+const TABLE_BRANDS={
+  "bell-fibe-tv-vip7802":"Bell Canada",
+  "candy-android-tv-dvb":"Haier",
+  "coocaa-p9-projector":"Skyworth",
+  "rockchip-u1-max":"Rockchip",
+  "semp-tcl-50p8m":"TCL",
+  "strong-leap-s3":"Skyworth"
+};
+
+function snapRows(){
+  return SNAP.split("\n").filter(Boolean).map(l=>{
+    const p=l.split("|");
+    return [p[0],p[1]||p[0],p[2]||"Android TV",p[3]||""];
+  });
+}
+
+const state={index:[],loadedAt:0,source:"none",selected:null,packages:[],checked:new Set(),mode:"clear",script:"",notes:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const norm=s=>String(s).toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
+const plural=(n,a,b,c)=>{const n10=n%10,n100=n%100;return n10===1&&n100!==11?a:n10>=2&&n10<=4&&(n100<10||n100>=20)?b:c};
+
+/* Безопасное хранилище (не падает в sandbox/предпросмотре) */
+const _mem=Object.create(null);
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return k in _mem?_mem[k]:null}}
+function lsSet(k,v){_mem[k]=String(v);try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function lsRemove(k){delete _mem[k];try{localStorage.removeItem(k)}catch(e){}}
+
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("show"),2200)}
+async function fetchText(url,timeout=CFG.netTimeout){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout);
+  try{
+    const res=await fetch(url,{signal:ctrl.signal,cache:"no-cache",credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    return await res.text();
+  }finally{clearTimeout(timer)}
+}
+
+function splitLabel(label){const model=label.split(" (")[0].replace(/[,;:]$/,"").trim();return{model:model||label,full:label}}
+function buildIndex(rows){
+  return rows.map(([dir,label,os,notes])=>{
+    const{model,full}=splitLabel(label);
+    const brand=TABLE_BRANDS[dir]||model.split(/\s+/)[0];
+    return{dir,label:full,model,os,notes,brand,hay:norm(full+" "+dir+" "+os)};
+  });
+}
+
+function setSource(status,text,info){
+  const st=$("sourceState"),pill=$("sourcePill"),inf=$("sourceInfo");
+  st.innerHTML="";
+  if(status==="loading"){st.innerHTML='<span class="spinner"></span> Загрузка списка моделей…';pill.hidden=true;inf.textContent="";return}
+  const icon=status==="live"?"●":status==="cache"?"◐":"✕";
+  st.innerHTML=`<span style="color:${status==="live"?"var(--ac)":status==="cache"?"var(--wn)":"var(--dg)"}">${icon}</span> ${esc(text)}`;
+  pill.hidden=false;pill.className="pill "+status;
+  pill.textContent=status==="live"?"онлайн":status==="cache"?"кэш/снимок":"ошибка";
+  inf.textContent=info||"";
+}
+
+function parseReadmeTable(md){
+  const rows=[],start=md.indexOf("tv-table:start"),end=md.indexOf("tv-table:end");
+  const body=md.slice(start>=0?start:0,end>0?end:md.length);
+  for(const line of body.split(/\r?\n/)){
+    const m=line.match(/^\|\s*`([^`]+)\/`\s*\|(.*)\|(.*)\|(.*)\|\s*$/);
+    if(!m)continue;
+    rows.push([m[1],m[2].trim(),m[3].trim(),m[4].trim().replace(/\\\|/g,"|")]);
+  }
+  return rows;
+}
+
+async function loadIndex(){
+  setSource("loading");
+  /* 1. Мгновенно показываем встроенный снимок */
+  state.index=buildIndex(snapRows());
+  state.loadedAt=Date.now();state.source="cache";
+  $("tvSearch").disabled=false;
+  updateSearchHint();
+  setSource("cache",`Список моделей (снимок): ${state.index.length}`,"обновление с GitHub…");
+
+  /* 2. В фоне пробуем загрузить все 542 строки из examples/README.md */
+  try{
+    const md=await fetchText(RAW+"examples/README.md");
+    const rows=parseReadmeTable(md);
+    if(rows.length){
+      state.index=buildIndex(rows);state.loadedAt=Date.now();state.source="live";
+      lsSet(LS.index,JSON.stringify(rows));lsSet(LS.indexAt,String(state.loadedAt));
+      lsRemove(LS.pkg(""));
+      setSource("live",`Список моделей загружен: ${state.index.length}`,new Date(state.loadedAt).toLocaleString("ru-RU"));
+      updateSearchHint();
+    }
+  }catch(err){
+    const cachedRaw=lsGet(LS.index);
+    if(cachedRaw){
+      try{
+        const rows=JSON.parse(cachedRaw);
+        if(Array.isArray(rows)&&rows.length){
+          state.index=buildIndex(rows);state.loadedAt=Number(lsGet(LS.indexAt)||0);
+          setSource("cache",`GitHub недоступен — кэш (${state.index.length})`,state.loadedAt?new Date(state.loadedAt).toLocaleString("ru-RU"):"локально");
+          updateSearchHint();return;
+        }
+      }catch(e){}
+    }
+    setSource("cache",`GitHub недоступен — встроенный список (${state.index.length})`,"локальный снимок");
+  }
+}
+
+const PKG_RE=/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/;
+function parseDebloat(text){
+  const packages=[],sections=[],notes=[];let section="";
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.replace(/\s+$/,"");
+    if(!line.trim())continue;
+    if(/^\s*#/.test(line)){
+      const c=line.replace(/^\s*#\s?/,"").trim();
+      if(/^-{2,}.*-{2,}$/.test(c)){section=c.replace(/^-+|-+$/g,"").trim();continue}
+      if(/^(Apply|Undo|Check|Usage|Применить|Откат)\s*:/i.test(c))continue;
+      if(c)notes.push(c);continue;
+    }
+    let name=line,note="";
+    const hi=line.search(/\s#/);
+    if(hi>=0){note=line.slice(hi+1).trim();name=line.slice(0,hi).trim()}
+    if(!PKG_RE.test(name))continue;
+    packages.push({pkg:name,note,section});
+    if(section&&!sections.includes(section))sections.push(section);
+  }
+  return{packages,sections,notes};
+}
+
+async function loadPackages(model){
+  const key=LS.pkg(model.dir);
+  try{
+    const text=await fetchText(RAW+"examples/"+encodeURIComponent(model.dir)+"/debloat.txt");
+    const parsed=parseDebloat(text);
+    if(!parsed.packages.length)throw new Error("в debloat.txt нет пакетов");
+    lsSet(key,JSON.stringify({at:Date.now(),packages:parsed.packages,notes:parsed.notes.slice(0,40)}));
+    return{...parsed,source:"live"};
+  }catch(err){
+    const raw=lsGet(key);
+    if(raw){
+      try{
+        const c=JSON.parse(raw);
+        return{packages:c.packages,sections:[...new Set(c.packages.map(p=>p.section).filter(Boolean))],notes:c.notes||[],source:"cache",at:c.at};
+      }catch(e){}
+    }
+    throw err;
+  }
+}
+
+const search={list:[],active:-1};
+function updateSearchHint(){if(state.index.length)$("tvSearch").setAttribute("aria-label",`Поиск по ${state.index.length} моделям`)}
+
+function scoreModel(m,q){
+  const hay=m.hay;if(!q)return 1;
+  if(hay.startsWith(q))return 100;
+  if(norm(m.brand)===q)return 95;
+  if(norm(m.model).startsWith(q))return 90;
+  if(hay.split(" ").some(w=>w.startsWith(q)))return 70;
+  if(hay.includes(q))return 40;
+  const tokens=q.split(" ").filter(Boolean);
+  return tokens.every(t=>hay.includes(t))?20:0;
+}
+
+function searchModels(q){
+  const query=norm(q);
+  if(!query)return state.index.slice().sort((a,b)=>a.brand.localeCompare(b.brand,"ru")||a.model.localeCompare(b.model,"ru"));
+  return state.index.map(m=>({m,s:scoreModel(m,query)})).filter(x=>x.s>0)
+    .sort((a,b)=>b.s-a.s||a.m.brand.localeCompare(b.m.brand,"ru")||a.m.model.localeCompare(b.m.model,"ru"))
+    .slice(0,60).map(x=>x.m);
+}
+
+function hl(text,q){
+  if(!q)return esc(text);
+  const words=q.split(" ").filter(Boolean).map(escRe);
+  if(!words.length)return esc(text);
+  return esc(text).replace(new RegExp("("+words.join("|")+")","gi"),w=>"<mark>"+w+"</mark>");
+}
+
+function renderList(q){
+  const box=$("tvList"),input=$("tvSearch"),qq=norm(q);
+  search.list=searchModels(q);search.active=search.list.length?0:-1;
+  if(!search.list.length)box.innerHTML='<div class="nores">Ничего не найдено. Попробуйте бренд (Xiaomi, TCL, Sony) или часть модели.</div>';
+  else box.innerHTML=search.list.slice(0,40).map((m,i)=>
+    `<div class="opt${i===0?" active":""}" role="option" aria-selected="${i===0}" data-i="${i}" id="opt${i}">
+      <span class="t">${hl(m.model,qq)}</span><span class="o">${esc(m.os)}</span>
+      <span class="n">${esc(m.brand)} · ${esc(m.label)}</span></div>`).join("");
+  box.classList.add("open");input.setAttribute("aria-expanded","true");
+  if(search.active>=0)input.setAttribute("aria-activedescendant","opt"+search.active);
+}
+
+function closeList(){$("tvList").classList.remove("open");$("tvSearch").setAttribute("aria-expanded","false");$("tvSearch").removeAttribute("aria-activedescendant")}
+
+function moveActive(delta){
+  const items=$("tvList").querySelectorAll(".opt");if(!items.length)return;
+  search.active=(search.active+delta+items.length)%items.length;
+  items.forEach((el,i)=>{el.classList.toggle("active",i===search.active);el.setAttribute("aria-selected",String(i===search.active))});
+  const el=items[search.active];
+  if(el){el.scrollIntoView({block:"nearest"});$("tvSearch").setAttribute("aria-activedescendant",el.id)}
+}
+
+function pickModel(m){
+  if(!m)return;
+  state.selected=m;state.packages=[];state.checked=new Set();state.script="";
+  $("tvSearch").value=m.model;closeList();$("tvErr").textContent="";
+  $("selectedBox").hidden=false;
+  $("selectedNote").innerHTML=`<b>${esc(m.brand)}</b> · ${esc(m.label)}<br><span style="color:var(--dm)">ОС: ${esc(m.os)} · папка <code>examples/${esc(m.dir)}/</code></span>`+(m.notes?`<div style="margin-top:6px">${esc(m.notes)}</div>`:"");
+  void loadModelPackages(m);
+}
+
+async function loadModelPackages(m){
+  $("pkgHint").textContent="Загрузка списка пакетов из debloat.txt…";$("pkgHint").className="hint";
+  $("pkList").hidden=true;$("pkHead").hidden=true;
+  try{
+    const parsed=await loadPackages(m);
+    if(state.selected!==m)return;
+    state.packages=parsed.packages;state.checked=new Set(parsed.packages.map(p=>p.pkg));state.notes=parsed.notes;
+    renderPackages();
+    $("pkgHint").textContent=parsed.source==="cache"?"Список из кэша: GitHub был недоступен при загрузке.":"Список загружен из репозитория. Снятые галочки не попадут в скрипт.";
+    $("pkgHint").className="hint"+(parsed.source==="cache"?" oknote":"");
+    $("genErr").textContent="";
+  }catch(err){
+    if(state.selected!==m)return;
+    $("pkgHint").textContent="";$("pkList").hidden=true;$("pkHead").hidden=true;
+    $("genErr").innerHTML=`Не удалось загрузить <code>debloat.txt</code> для этой модели: ${esc(String(err.message||err))}. Нужен интернет.`;
+  }
+}
+
+function renderPackages(){
+  const list=$("pkList");$("pkHead").hidden=false;list.hidden=false;
+  const groups=new Map();
+  for(const p of state.packages){const k=p.section||"Пакеты";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p)}
+  let html="";
+  for(const[section,items]of groups){
+    html+=`<div class="pksec">${esc(section)}</div>`;
+    for(const p of items){
+      const id="pk_"+p.pkg.replace(/[^A-Za-z0-9_]/g,"_");
+      const warn=/keep|never|не отключать/i.test(p.note||"")?" warn":"";
+      html+=`<label class="pk" for="${id}"><input type="checkbox" id="${id}" data-pkg="${esc(p.pkg)}" ${state.checked.has(p.pkg)?"checked":""}><span><span class="name">${esc(p.pkg)}</span>${p.note?`<span class="note${warn}">${esc(p.note)}</span>`:""}</span></label>`;
+    }
+  }
+  list.innerHTML=html;
+  list.querySelectorAll("input[type=checkbox]").forEach(cb=>{
+    cb.addEventListener("change",()=>{if(cb.checked)state.checked.add(cb.dataset.pkg);else state.checked.delete(cb.dataset.pkg);updatePkSum()});
+  });
+  updatePkSum();
+}
+
+function updatePkSum(){const t=state.packages.length,n=state.checked.size;$("pkSum").innerHTML=`Выбрано <b>${n}</b> из <b>${t}</b> ${plural(t,"пакета","пакетов","пакетов")}`}
+
+const IPV4_RE=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+function validateIp(v){
+  const s=v.trim();
+  if(!s)return"Укажите IP-адрес телевизора.";
+  if(!/^[\d.]+$/.test(s))return"IP-адрес состоит только из цифр и точек.";
+  if(!IPV4_RE.test(s))return"Некорректный IPv4-адрес, например 192.168.1.50.";
+  const first=Number(s.split(".")[0]);
+  if(first===0)return"Адрес не может начинаться с 0.";
+  if(first===127)return"127.x.x.x — это сам компьютер, а не телевизор.";
+  if(first>=224)return"Этот диапазон не адрес устройства в домашней сети.";
+  return"";
+}
+
+const nowStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+function comment(text,prefix="  "){const t=String(text).replace(/[`$"\\]/g,"").replace(/\s+/g," ").trim();return t?prefix+"# "+t:""}
+function fileName(model,mode){return("pixelclean-"+model.dir+(mode==="restore"?"-restore":"")+".sh").replace(/[^A-Za-z0-9._-]/g,"-")}
+
+function buildScript({ip,packages,model,mode}){
+  const restore=mode==="restore",host=ip+":"+CFG.adbPort,verb=restore?"включение":"отключение",L=[];
+  L.push("#!/usr/bin/env bash");
+  L.push("# =============================================================================");
+  L.push(`# Pixelclean — скрипт ${restore?"отката (restore)":"очистки (debloat)"} для Android TV`);
+  L.push(`# Модель:   ${model.brand} — ${model.model}`);
+  L.push(`# Список:   examples/${model.dir}/debloat.txt (github.com/${CFG.repo})`);
+  L.push(`# Телевизор: ${host}   (сетевой ADB)`);
+  L.push(`# Пакетов:  ${packages.length}   Создан: ${nowStamp()}`);
+  L.push("#");
+  L.push(`# Что делает: ${restore?"включает обратно пакеты, отключённые скриптом очистки (pm enable).":"отключает рекламные и мусорные пакеты для пользователя 0 (pm disable-user)."}`);
+  L.push("# Пакеты НЕ удаляются: любое изменение обратимо, см. скрипт отката.");
+  L.push("# Запуск:   bash "+fileName(model,mode)+"   (нужен adb из android-tools)");
+  L.push("# =============================================================================");
+  L.push("set -u\n");
+  L.push(`IP="${ip}"                  # IP-адрес телевизора`);
+  L.push(`PORT="${CFG.adbPort}"              # порт сетевого ADB (по умолчанию 5555)`);
+  L.push(`TARGET="\${IP}:\${PORT}"\n`);
+  L.push("# --- 1. Проверка: установлен ли adb ----------------------------------------");
+  L.push('if ! command -v adb >/dev/null 2>&1; then');
+  L.push('  echo "Ошибка: adb не найден в PATH." >&2');
+  L.push('  echo "Установите Android platform-tools: https://developer.android.com/tools/releases/platform-tools" >&2');
+  L.push("  exit 1\nfi\n");
+  L.push("# --- 2. Подключение к телевизору по сети -----------------------------------");
+  L.push('echo "Подключаюсь к ${TARGET} …"');
+  L.push('if ! adb connect "${TARGET}" >/dev/null 2>&1; then');
+  L.push('  echo "Ошибка: не удалось выполнить adb connect ${TARGET}." >&2');
+  L.push('  echo "Проверьте: ТВ включён, IP верный, отладка включена, порт ${PORT} открыт." >&2');
+  L.push("  exit 1\nfi\n");
+  L.push('STATE=""');
+  L.push("for _ in 1 2 3 4 5 6 7 8 9 10; do");
+  L.push('  STATE="$(adb -s "${TARGET}" get-state 2>/dev/null || true)"');
+  L.push('  [ "$STATE" = "device" ] && break');
+  L.push("  sleep 1\ndone");
+  L.push('if [ "$STATE" != "device" ]; then');
+  L.push('  echo "Ошибка: телевизор ${TARGET} не в состоянии device (сейчас: ${STATE:-нет связи})." >&2');
+  L.push('  echo "Подтвердите запрос отладки на экране ТВ и повторите запуск." >&2');
+  L.push('  adb disconnect "${TARGET}" >/dev/null 2>&1 || true');
+  L.push("  exit 1\nfi");
+  L.push('echo "Подключено: ${TARGET}"\n');
+  L.push(`# --- 3. ${restore?"Включение":"Отключение"} пакетов -----------------------------------------------`);
+  L.push("# pm disable-user --user 0 отключает пакет только для основного пользователя (обратимо).");
+  L.push("FAILED=0\nOK=0");
+  let lastSection=null;
+  for(const p of packages){
+    if(p.section&&p.section!==lastSection){L.push("");L.push(comment(p.section,"# "));lastSection=p.section}
+    if(p.note)L.push(comment(p.note));
+    L.push(`if adb -s "\${TARGET}" shell pm ${restore?"enable":"disable-user --user 0"} "${p.pkg}"; then`);
+    L.push("  OK=$((OK + 1))");
+    L.push("else");
+    L.push(`  echo "  ! не удалось ${restore?"включить":"отключить"}: ${p.pkg}" >&2`);
+    L.push("  FAILED=$((FAILED + 1))\nfi");
+  }
+  L.push('\n# --- 4. Итог ----------------------------------------------------------------\necho ""');
+  L.push(`echo "Готово: ${verb} пакетов — ${restore?"включено":"отключено"} \${OK}, ошибок \${FAILED}."`);
+  L.push('adb disconnect "${TARGET}" >/dev/null 2>&1 || true');
+  L.push('if [ "${FAILED}" -gt 0 ]; then');
+  L.push('  echo "Часть пакетов не изменилась: обычно это защищённые системные пакеты." >&2');
+  L.push("  exit 2\nfi\nexit 0\n");
+  return L.join("\n");
+}
+
+function highlight(src){
+  const out=[];
+  for(const line of src.split("\n")){
+    if(/^\s*#/.test(line)){out.push(`<span class="tk-c">${esc(line)}</span>`);continue}
+    let codePart=line,tail="";
+    const cm=line.match(/\s#.*$/);
+    if(cm&&!/["']/.test(line.slice(0,cm.index))){codePart=line.slice(0,cm.index);tail=line.slice(cm.index)}
+    let html=esc(codePart)
+      .replace(/(&quot;[^&]*?&quot;)/g,'<span class="tk-s">$1</span>')
+      .replace(/\b(if|then|else|elif|fi|for|do|done|while|case|esac|function|exit|set|break|continue|true|false|local|return)\b/g,'<span class="tk-k">$1</span>')
+      .replace(/\b(adb|echo|sleep|command|shift|printf|read)\b/g,'<span class="tk-f">$1</span>')
+      .replace(/(\$\((?:[^()]|\([^()]*\))*\)|\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*)/g,'<span class="tk-v">$1</span>');
+    if(tail)html+=`<span class="tk-c">${esc(tail)}</span>`;
+    out.push(html);
+  }
+  return out.join("\n");
+}
+
+function renderScript(){
+  const wrap=$("codeWrap"),empty=$("codeEmpty");
+  if(!state.script){wrap.hidden=true;empty.hidden=false;$("copyBtn").disabled=$("copyBtn2").disabled=true;$("dlBtn").disabled=$("dlBtn2").disabled=true;$("codeFname").textContent="";return}
+  empty.hidden=true;wrap.hidden=false;$("codeOut").innerHTML=highlight(state.script);
+  $("codeTitle").textContent=state.mode==="restore"?"Скрипт отката":"Скрипт очистки";
+  $("codeFname").textContent=fileName(state.selected,state.mode);
+  $("copyBtn").disabled=$("copyBtn2").disabled=false;$("dlBtn").disabled=$("dlBtn2").disabled=false;
+  renderGenNotes();
+}
+
+function renderGenNotes(){
+  const box=$("genNotes"),parts=[];
+  if(state.selected&&state.notes.length)parts.push(`<b>Из шапки debloat.txt:</b><div style="margin-top:6px;white-space:pre-wrap;color:var(--dm)">${esc(state.notes.slice(0,12).join("\n"))}</div>`);
+  if(state.selected&&/fire/i.test(state.selected.os))parts.push("Fire TV: часть пакетов защищена системой — скрипт сообщит об ошибках по каждому пакету, остальные отключатся.");
+  box.innerHTML=parts.join('<div style="height:8px"></div>');box.hidden=!parts.length;
+}
+
+function generate(){
+  $("genErr").textContent="";
+  const ipErr=validateIp($("ipInput").value);
+  $("ipInput").classList.toggle("bad",!!ipErr);
+  $("ipErr").className="errless"+(ipErr?"":" oknote");
+  $("ipErr").textContent=ipErr||($("ipInput").value.trim()?"IPv4 корректен.":"");
+  if(!state.selected){$("tvErr").textContent="Сначала выберите модель телевизора из списка.";$("tvSearch").focus();return}
+  $("tvErr").textContent="";
+  if(ipErr){$("ipInput").focus();return}
+  const pkgs=state.packages.filter(p=>state.checked.has(p.pkg));
+  if(!pkgs.length){$("genErr").textContent="Выберите хотя бы один пакет во втором шаге.";return}
+  state.script=buildScript({ip:$("ipInput").value.trim(),packages:pkgs,model:state.selected,mode:state.mode});
+  renderScript();
+  toast(state.mode==="restore"?"Скрипт отката готов":"Скрипт очистки готов");
+  if(window.matchMedia("(max-width:980px)").matches)$("codeWrap").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function copyScript(){
+  if(!state.script)return;
+  try{await navigator.clipboard.writeText(state.script);toast("Скрипт скопирован в буфер обмена")}
+  catch(e){
+    const ta=document.createElement("textarea");ta.value=state.script;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    const ok=document.execCommand&&document.execCommand("copy");
+    document.body.removeChild(ta);
+    toast(ok?"Скрипт скопирован в буфер обмена":"Не удалось скопировать — выделите код вручную");
+  }
+}
+
+function downloadScript(){
+  if(!state.script)return;
+  const blob=new Blob([state.script],{type:"text/x-shellscript;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fileName(state.selected,state.mode);
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},400);
+  toast("Файл скачан: "+a.download);
+}
+
+function setMode(mode){
+  state.mode=mode;
+  $("modeClean").setAttribute("aria-pressed",String(mode==="clear"));
+  $("modeRestore").setAttribute("aria-pressed",String(mode==="restore"));
+  $("genBtn").textContent=mode==="restore"?"Сгенерировать откат":"Сгенерировать";
+  if(state.script){state.script="";renderScript()}
+}
+
+function wire(){
+  const input=$("tvSearch"),box=$("tvList");
+  input.addEventListener("input",()=>{$("tvErr").textContent="";if(state.selected&&norm(input.value)!==norm(state.selected.model))state.selected=null;renderList(input.value)});
+  input.addEventListener("focus",()=>renderList(input.value===(state.selected&&state.selected.model)?"":input.value));
+  input.addEventListener("keydown",e=>{
+    if(e.key==="ArrowDown"){e.preventDefault();moveActive(1)}
+    else if(e.key==="ArrowUp"){e.preventDefault();moveActive(-1)}
+    else if(e.key==="Enter"){e.preventDefault();if(search.active>=0&&search.list[search.active])pickModel(search.list[search.active]);else if(search.list.length)pickModel(search.list[0])}
+    else if(e.key==="Escape")closeList();
+  });
+  box.addEventListener("mousedown",e=>{const opt=e.target.closest(".opt");if(opt){e.preventDefault();pickModel(search.list[Number(opt.dataset.i)])}});
+  document.addEventListener("click",e=>{if(!e.target.closest(".combo"))closeList()});
+
+  $("ipInput").addEventListener("input",e=>{
+    const v=e.target.value,hasBad=v.trim()!==""&&!IPV4_RE.test(v.trim());
+    e.target.classList.toggle("bad",hasBad);
+    $("ipErr").textContent=hasBad?"Пока не похоже на IPv4-адрес.":"";
+    $("ipErr").className="errless";
+  });
+  $("ipInput").addEventListener("blur",()=>{
+    const v=$("ipInput").value.trim();
+    if(!v){$("ipInput").classList.remove("bad");$("ipErr").textContent="";return}
+    const err=validateIp(v);
+    $("ipInput").classList.toggle("bad",!!err);
+    $("ipErr").className="errless"+(err?"":" oknote");
+    $("ipErr").textContent=err||"IPv4 корректен.";
+  });
+
+  $("allBtn").addEventListener("click",()=>{state.checked=new Set(state.packages.map(p=>p.pkg));document.querySelectorAll("#pkList input[type=checkbox]").forEach(cb=>cb.checked=true);updatePkSum()});
+  $("noneBtn").addEventListener("click",()=>{state.checked.clear();document.querySelectorAll("#pkList input[type=checkbox]").forEach(cb=>cb.checked=false);updatePkSum()});
+  $("modeClean").addEventListener("click",()=>setMode("clear"));
+  $("modeRestore").addEventListener("click",()=>setMode("restore"));
+  $("genBtn").addEventListener("click",generate);
+  $("copyBtn").addEventListener("click",copyScript);
+  $("copyBtn2").addEventListener("click",copyScript);
+  $("dlBtn").addEventListener("click",downloadScript);
+  $("dlBtn2").addEventListener("click",downloadScript);
+  $("reloadBtn").addEventListener("click",loadIndex);
+}
+
+wire();
+loadIndex();
+</script>
+</body>
+</html>
